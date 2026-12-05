@@ -5,4 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.UUID;
 
-public interface WorkingSetRepository extends JpaRepository<WorkingSet, UUID> { }
+public interface WorkingSetRepository extends JpaRepository<WorkingSet, UUID> {
+
+    boolean existsByExerciseId(UUID id);
+}
