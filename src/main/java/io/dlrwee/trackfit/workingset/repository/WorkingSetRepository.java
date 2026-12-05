@@ -8,4 +8,5 @@ import java.util.UUID;
 public interface WorkingSetRepository extends JpaRepository<WorkingSet, UUID> {
 
     boolean existsByExerciseId(UUID id);
+    void deleteAllByWorkoutId(UUID id);
 }
