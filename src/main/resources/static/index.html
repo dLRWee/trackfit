@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>TrackFit</title>
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem('trackfit-theme');
+        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">TrackFit</span>
+
+    <nav class="tabs" aria-label="Разделы">
+      <button type="button" class="tab" data-view="workouts">Тренировки</button>
+      <button type="button" class="tab" data-view="exercises">Упражнения</button>
+      <button type="button" class="tab" data-view="target-muscles">Группы мышц</button>
+      <button type="button" class="tab" data-view="workout-types">Типы тренировок</button>
+      <button type="button" class="tab" data-view="stats">Статистика</button>
+    </nav>
+
+    <div class="topbar-actions">
+      <span class="status" role="status" aria-live="polite">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">Загрузка…</span>
+      </span>
+      <button type="button" class="icon-button" id="themeToggle" aria-label="Тёмная тема" title="Тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20.5 14.1A8.5 8.5 0 0 1 9.9 3.5a8.5 8.5 0 1 0 10.6 10.6Z"></path>
+        </svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
+        </svg>
+      </button>
+      <button type="button" class="icon-button" id="refresh" title="Обновить данные" aria-label="Обновить данные">↻</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <button type="button" class="back-link" id="backButton" hidden>← Все тренировки</button>
+
+    <div class="view-header">
+      <div>
+        <h1 id="viewTitle"></h1>
+        <p class="hint" id="viewHint"></p>
+      </div>
+      <button type="button" class="button primary" id="addButton">Добавить</button>
+    </div>
+
+    <section class="chart-card slice-hover" id="workoutChart" hidden></section>
+
+    <section class="stats" id="statsView" hidden>
+      <div class="stats-toolbar">
+        <div class="segmented" role="group" aria-label="Период статистики">
+          <button type="button" data-range="0" aria-pressed="true">Всё время</button>
+          <button type="button" data-range="90" aria-pressed="false">90 дней</button>
+          <button type="button" data-range="30" aria-pressed="false">30 дней</button>
+        </div>
+        <span class="stats-note" id="statsNote"></span>
+      </div>
+      <div class="stats-body" id="statsBody"></div>
+    </section>
+
+    <div class="toolbar" id="toolbar">
+      <input type="search" id="search" class="search" placeholder="Поиск…" aria-label="Поиск">
+      <span class="count" id="count"></span>
+    </div>
+
+    <div class="table-wrap">
+      <table id="table">
+        <thead>
+          <tr id="tableHead"></tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <p class="empty" id="empty" hidden>Загрузка…</p>
+    </div>
+  </main>
+
+  <dialog id="entityDialog" aria-labelledby="entityDialogTitle">
+    <div class="dialog-card">
+      <form id="entityForm">
+        <div class="dialog-head">
+          <h2 id="entityDialogTitle">Добавить запись</h2>
+          <button type="button" class="icon-button" data-close aria-label="Закрыть">×</button>
+        </div>
+        <div class="form-grid" id="formFields"></div>
+        <p class="form-error" id="formError" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" class="button" data-close>Отмена</button>
+          <button type="submit" class="button primary" id="saveButton">Добавить</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog id="confirmDialog" aria-labelledby="confirmTitle">
+    <div class="dialog-card">
+      <div class="dialog-head">
+        <h2 id="confirmTitle">Удалить запись?</h2>
+        <button type="button" class="icon-button" data-close aria-label="Закрыть">×</button>
+      </div>
+      <p class="confirm-text" id="confirmText"></p>
+      <p class="form-error" id="confirmError" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="button" data-close>Отмена</button>
+        <button type="button" class="button danger" id="confirmDelete">Удалить</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
