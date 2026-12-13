@@ -24,7 +24,7 @@ public record UpdateAccountRequest(
         @Size(
                 min = User.PASSWORD_MIN_LENGTH,
                 max = User.PASSWORD_MAX_LENGTH,
-                message = "Новый пароль должен содержать от 8 до 72 символов."
+                message = "Новый пароль должен содержать от 8 до 128 символов."
         )
         String newPassword
 ) {

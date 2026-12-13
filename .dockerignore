@@ -1,0 +1,10 @@
+target/
+.git/
+.github/
+.idea/
+*.iml
+img.png
+*.md
+docker-compose*.yml
+.env
+.env.*

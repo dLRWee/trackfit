@@ -23,7 +23,7 @@ public record RegisterRequest(
         @Size(
                 min = User.PASSWORD_MIN_LENGTH,
                 max = User.PASSWORD_MAX_LENGTH,
-                message = "Пароль должен содержать от 8 до 72 символов."
+                message = "Пароль должен содержать от 8 до 128 символов."
         )
         String password
 ) {

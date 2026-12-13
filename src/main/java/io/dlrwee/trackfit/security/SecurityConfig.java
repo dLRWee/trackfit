@@ -34,11 +34,19 @@ public class SecurityConfig {
     @Value("${trackfit.security.remember-me-days:30}")
     private int rememberMeDays;
 
+    @Value("${trackfit.security.cookie-secure:false}")
+    private boolean cookieSecure;
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        CookieCsrfTokenRepository csrfTokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        csrfTokenRepository.setCookieCustomizer(cookie -> cookie
+                .secure(cookieSecure)
+                .sameSite("Lax"));
+
         http
                 .csrf(csrf -> csrf
-                        .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                        .csrfTokenRepository(csrfTokenRepository)
                         .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(
@@ -58,6 +66,11 @@ public class SecurityConfig {
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html"
+                        ).permitAll()
+                        .requestMatchers(
+                                "/actuator/health",
+                                "/actuator/health/**",
+                                "/actuator/info"
                         ).permitAll()
                         .anyRequest().authenticated())
                 .formLogin(login -> login
@@ -82,6 +95,7 @@ public class SecurityConfig {
                         .rememberMeParameter("remember-me")
                         .tokenRepository(persistentTokenRepository)
                         .userDetailsService(userDetailsService)
+                        .useSecureCookie(cookieSecure)
                         .tokenValiditySeconds(rememberMeDays * 24 * 60 * 60))
                 .sessionManagement(session -> session
                         .sessionFixation(fixation -> fixation.changeSessionId()))
