@@ -29,6 +29,7 @@ const state = {
   deleting: null,
   user: null,
   authMode: 'login',
+  revision: 0,
 };
 
 // Remembers which screen was drawn last so the entrance animation only plays
@@ -704,6 +705,9 @@ async function loadAll() {
 
     state.loaded = true;
     state.error = failures.length > 0;
+    // Повторная загрузка (обновление, сохранение, удаление) проигрывает
+    // появление заново, чтобы изменения были заметны.
+    if (renderedScreen) state.revision += 1;
     setStatus(state.error ? 'error' : 'ok', state.error ? 'Нет связи с API' : 'Готово');
     render();
 
@@ -727,9 +731,9 @@ function render() {
 }
 
 function screenKey() {
-  if (state.workoutId) return `workout:${state.workoutId}`;
-  if (state.view === 'stats') return `stats:${state.rangeDays}`;
-  return state.view;
+  if (state.workoutId) return `workout:${state.workoutId}:${state.revision}`;
+  if (state.view === 'stats') return `stats:${state.rangeDays}:${state.revision}`;
+  return `${state.view}:${state.revision}`;
 }
 
 function playEntrance() {
