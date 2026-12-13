@@ -830,9 +830,17 @@ function startOfWeek(date) {
 }
 
 function collectStats() {
-  const cutoff = state.rangeDays ? Date.now() - state.rangeDays * 86400000 : null;
+  const now = Date.now();
+  const cutoff = state.rangeDays ? now - state.rangeDays * 86400000 : null;
+  // A period is a window that ends now: dates from the future must not pass the
+  // filter, otherwise a single mistyped year makes every period look like "Всё время".
+  const inRange = workout => {
+    if (!cutoff) return true;
+    const time = new Date(workout.dateTime).getTime();
+    return time >= cutoff && time <= now;
+  };
   const workouts = [...data.workouts]
-    .filter(workout => !cutoff || new Date(workout.dateTime).getTime() >= cutoff)
+    .filter(inRange)
     .sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
   const workoutIds = new Set(workouts.map(workout => workout.id));
   const sets = data['working-sets'].filter(set => workoutIds.has(set.workoutId));
