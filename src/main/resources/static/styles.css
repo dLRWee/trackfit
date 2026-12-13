@@ -650,6 +650,89 @@ input {
   box-shadow: var(--shadow);
 }
 
+.about {
+  display: grid;
+  gap: 16px;
+  max-width: 780px;
+}
+
+.about-card {
+  padding: 20px 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+
+.about-card h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.about-card p {
+  margin: 10px 0 0;
+}
+
+.about-steps {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: about-step;
+}
+
+.about-steps li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  align-items: start;
+  gap: 3px 12px;
+}
+
+.about-steps li::before {
+  content: counter(about-step);
+  counter-increment: about-step;
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  background: var(--accent-soft);
+  border-radius: 50%;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.about-steps strong {
+  grid-column: 2;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.about-steps span {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.about-rules {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding-left: 18px;
+}
+
+.about-rules li::marker {
+  color: var(--accent);
+}
+
+.about-note {
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .stats-cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));

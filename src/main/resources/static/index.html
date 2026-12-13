@@ -72,6 +72,7 @@
         <button type="button" class="tab" data-view="target-muscles">Группы мышц</button>
         <button type="button" class="tab" data-view="workout-types">Типы тренировок</button>
         <button type="button" class="tab" data-view="stats">Статистика</button>
+        <button type="button" class="tab" data-view="about">О проекте</button>
       </nav>
 
       <div class="topbar-actions">
@@ -125,6 +126,62 @@
           <span class="stats-note" id="statsNote"></span>
         </div>
         <div class="stats-body" id="statsBody"></div>
+      </section>
+
+      <section class="about" id="aboutView" hidden>
+        <article class="about-card">
+          <h2>Как пользоваться TrackFit</h2>
+          <p>TrackFit — дневник тренировок: вы записываете тренировки и подходы, а вкладка «Статистика»
+            показывает нагрузку и распределение упражнений. Каждый аккаунт работает только со своими данными.</p>
+        </article>
+
+        <article class="about-card">
+          <h2>Порядок заполнения</h2>
+          <p>Записи ссылаются друг на друга, поэтому справочники заполняются сверху вниз.</p>
+          <ol class="about-steps">
+            <li>
+              <strong>Группы мышц</strong>
+              <span>Например, «Грудь», «Спина», «Ноги».</span>
+            </li>
+            <li>
+              <strong>Упражнения</strong>
+              <span>Каждое упражнение относится к одной группе мышц.</span>
+            </li>
+            <li>
+              <strong>Типы тренировок</strong>
+              <span>Например, «Силовая», «Кардио», «Растяжка».</span>
+            </li>
+            <li>
+              <strong>Тренировки</strong>
+              <span>Укажите дату, время и тип тренировки.</span>
+            </li>
+            <li>
+              <strong>Подходы</strong>
+              <span>Откройте тренировку и добавьте упражнение, вес и количество повторений.</span>
+            </li>
+          </ol>
+        </article>
+
+        <article class="about-card">
+          <h2>Что нельзя удалить</h2>
+          <ul class="about-rules">
+            <li><strong>Группу мышц</strong> — пока к ней привязано хотя бы одно упражнение.</li>
+            <li><strong>Упражнение</strong> — пока оно используется в подходах.</li>
+            <li><strong>Тип тренировки</strong> — пока есть тренировки этого типа.</li>
+          </ul>
+          <p class="about-note">Тренировку можно удалить в любой момент — вместе с ней удаляются все её подходы.
+            Подходы и записи справочников можно изменять свободно.</p>
+        </article>
+
+        <article class="about-card">
+          <h2>Статистика</h2>
+          <ul class="about-rules">
+            <li><strong>Всё время</strong> — все тренировки без ограничений.</li>
+            <li><strong>90 дней и 30 дней</strong> — окно, которое заканчивается сегодня.</li>
+          </ul>
+          <p class="about-note">Период считается по дате тренировки. Записи с датой в будущем в короткие
+            периоды не попадают.</p>
+        </article>
       </section>
 
       <div class="toolbar" id="toolbar">

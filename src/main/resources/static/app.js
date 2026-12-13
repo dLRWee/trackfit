@@ -312,6 +312,11 @@ const views = {
     title: 'Статистика',
     hint: 'Сводка по тренировкам, нагрузке и упражнениям.',
   },
+
+  about: {
+    title: 'О проекте',
+    hint: 'Инструкция: порядок заполнения и правила удаления записей.',
+  },
 };
 
 const workingSet = {
@@ -711,6 +716,7 @@ async function loadAll() {
 function render() {
   if (state.workoutId) renderWorkout();
   else if (state.view === 'stats') renderStats();
+  else if (state.view === 'about') renderAbout();
   else renderList();
 
   const key = screenKey();
@@ -754,6 +760,7 @@ function renderList() {
   $('#addButton').hidden = false;
   $('#workoutChart').hidden = true;
   $('#statsView').hidden = true;
+  $('#aboutView').hidden = true;
   $('.table-wrap').hidden = false;
   $('#viewTitle').textContent = view.title;
   $('#viewHint').textContent = view.hint;
@@ -801,6 +808,7 @@ function renderWorkout() {
   $('#addButton').hidden = !workout;
   $('#addButton').textContent = 'Добавить подход';
   $('#statsView').hidden = true;
+  $('#aboutView').hidden = true;
   $('.table-wrap').hidden = false;
   updateTabs();
 
@@ -950,6 +958,7 @@ function renderStats() {
   $('#addButton').hidden = true;
   $('#workoutChart').hidden = true;
   $('#statsView').hidden = false;
+  $('#aboutView').hidden = true;
   $('.table-wrap').hidden = true;
   $('#viewTitle').textContent = view.title;
   $('#viewHint').textContent = view.hint;
@@ -1094,6 +1103,21 @@ function renderStats() {
     </div>`;
 
   bindSliceHover($('#muscleCard'));
+}
+
+function renderAbout() {
+  const view = views.about;
+
+  $('#backButton').hidden = true;
+  $('#toolbar').hidden = true;
+  $('#addButton').hidden = true;
+  $('#workoutChart').hidden = true;
+  $('#statsView').hidden = true;
+  $('#aboutView').hidden = false;
+  $('.table-wrap').hidden = true;
+  $('#viewTitle').textContent = view.title;
+  $('#viewHint').textContent = view.hint;
+  updateTabs();
 }
 
 function rowMarkup(view, item) {
