@@ -1,6 +1,7 @@
 package io.dlrwee.trackfit.workingset.entity;
 
 import io.dlrwee.trackfit.exercise.entity.Exercise;
+import io.dlrwee.trackfit.user.entity.User;
 import io.dlrwee.trackfit.workout.entity.Workout;
 import jakarta.persistence.*;
 import lombok.*;
@@ -18,7 +19,7 @@ import java.util.UUID;
 @Getter
 @Setter
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
-@ToString(exclude = {"workout", "exercise"})
+@ToString(exclude = {"workout", "exercise", "owner"})
 public class WorkingSet {
 
     @Id
@@ -39,6 +40,10 @@ public class WorkingSet {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "exercise_id", nullable = false)
     private Exercise exercise;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "owner_id", nullable = false)
+    private User owner;
 
     @UpdateTimestamp
     @Column(nullable = false)

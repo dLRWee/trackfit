@@ -1,6 +1,7 @@
 package io.dlrwee.trackfit.targetmuscle.service.impl;
 
 import io.dlrwee.trackfit.exercise.repository.ExerciseRepository;
+import io.dlrwee.trackfit.security.CurrentUser;
 import io.dlrwee.trackfit.targetmuscle.dto.CreateTargetMuscleRequest;
 import io.dlrwee.trackfit.targetmuscle.dto.TargetMuscleResponse;
 import io.dlrwee.trackfit.targetmuscle.dto.UpdateTargetMuscleRequest;
@@ -24,13 +25,14 @@ public class TargetMuscleServiceImpl implements TargetMuscleService {
 
     private final TargetMuscleRepository repository;
     private final TargetMuscleMapper mapper;
+    private final CurrentUser currentUser;
 
     private final ExerciseRepository exerciseRepository;
 
     @Override
     @Transactional
     public TargetMuscleResponse createTargetMuscle(CreateTargetMuscleRequest request) {
-        TargetMuscle created = mapper.fromDto(request);
+        TargetMuscle created = mapper.fromDto(request, currentUser.entity());
         TargetMuscle saved = repository.saveAndFlush(created);
         return mapper.toDto(saved);
     }
@@ -38,7 +40,7 @@ public class TargetMuscleServiceImpl implements TargetMuscleService {
     @Override
     @Transactional(readOnly = true)
     public List<TargetMuscleResponse> getAllTargetMuscles(Sort sort) {
-        return repository.findAll(sort).stream()
+        return repository.findAllByOwnerId(currentUser.id(), sort).stream()
                 .map(mapper::toDto)
                 .toList();
     }
@@ -46,7 +48,7 @@ public class TargetMuscleServiceImpl implements TargetMuscleService {
     @Override
     @Transactional(readOnly = true)
     public TargetMuscleResponse getTargetMuscle(UUID id) {
-        return repository.findById(id)
+        return repository.findByIdAndOwnerId(id, currentUser.id())
                 .map(mapper::toDto)
                 .orElseThrow(() -> new TargetMuscleNotFoundException(id));
     }
@@ -54,7 +56,9 @@ public class TargetMuscleServiceImpl implements TargetMuscleService {
     @Override
     @Transactional
     public TargetMuscleResponse updateTargetMuscle(UUID id, UpdateTargetMuscleRequest request) {
-        TargetMuscle targetMuscle = repository.findById(id).orElseThrow(() -> new TargetMuscleNotFoundException(id));
+        UUID ownerId = currentUser.id();
+        TargetMuscle targetMuscle = repository.findByIdAndOwnerId(id, ownerId)
+                .orElseThrow(() -> new TargetMuscleNotFoundException(id));
         mapper.updateEntity(targetMuscle, request);
         TargetMuscle saved = repository.saveAndFlush(targetMuscle);
         return mapper.toDto(saved);
@@ -63,11 +67,13 @@ public class TargetMuscleServiceImpl implements TargetMuscleService {
     @Override
     @Transactional
     public void deleteTargetMuscle(UUID id) {
-        if (!repository.existsById(id)) {
+        UUID ownerId = currentUser.id();
+
+        if (!repository.existsByIdAndOwnerId(id, ownerId)) {
             throw new TargetMuscleNotFoundException(id);
         }
 
-        if (exerciseRepository.existsByTargetMuscleId(id)) {
+        if (exerciseRepository.existsByTargetMuscleIdAndOwnerId(id, ownerId)) {
             throw new TargetMuscleInUseException(id);
         }
 

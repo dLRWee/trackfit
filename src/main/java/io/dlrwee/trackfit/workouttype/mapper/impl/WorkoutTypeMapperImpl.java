@@ -1,5 +1,6 @@
 package io.dlrwee.trackfit.workouttype.mapper.impl;
 
+import io.dlrwee.trackfit.user.entity.User;
 import io.dlrwee.trackfit.workouttype.dto.CreateWorkoutTypeRequest;
 import io.dlrwee.trackfit.workouttype.dto.UpdateWorkoutTypeRequest;
 import io.dlrwee.trackfit.workouttype.dto.WorkoutTypeResponse;
@@ -11,9 +12,10 @@ import org.springframework.stereotype.Component;
 public class WorkoutTypeMapperImpl implements WorkoutTypeMapper {
 
     @Override
-    public WorkoutType fromDto(CreateWorkoutTypeRequest request) {
+    public WorkoutType fromDto(CreateWorkoutTypeRequest request, User owner) {
         return WorkoutType.builder()
                 .title(request.title())
+                .owner(owner)
                 .build();
     }
 

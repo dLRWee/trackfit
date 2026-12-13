@@ -3,6 +3,7 @@ package io.dlrwee.trackfit.workingset.service.impl;
 import io.dlrwee.trackfit.exercise.entity.Exercise;
 import io.dlrwee.trackfit.exercise.exception.ExerciseNotFoundException;
 import io.dlrwee.trackfit.exercise.repository.ExerciseRepository;
+import io.dlrwee.trackfit.security.CurrentUser;
 import io.dlrwee.trackfit.workingset.dto.CreateWorkingSetRequest;
 import io.dlrwee.trackfit.workingset.dto.UpdateWorkingSetRequest;
 import io.dlrwee.trackfit.workingset.dto.WorkingSetResponse;
@@ -28,6 +29,7 @@ public class WorkingSetServiceImpl implements WorkingSetService {
 
     private final WorkingSetRepository repository;
     private final WorkingSetMapper mapper;
+    private final CurrentUser currentUser;
 
     private final WorkoutRepository workoutRepository;
     private final ExerciseRepository exerciseRepository;
@@ -37,7 +39,7 @@ public class WorkingSetServiceImpl implements WorkingSetService {
     public WorkingSetResponse createWorkingSet(CreateWorkingSetRequest request) {
         Workout workout = getWorkout(request.workoutId());
         Exercise exercise = getExercise(request.exerciseId());
-        WorkingSet created = mapper.fromDto(request, workout, exercise);
+        WorkingSet created = mapper.fromDto(request, currentUser.entity(), workout, exercise);
         WorkingSet saved = repository.saveAndFlush(created);
         return mapper.toDto(saved);
     }
@@ -45,7 +47,7 @@ public class WorkingSetServiceImpl implements WorkingSetService {
     @Override
     @Transactional(readOnly = true)
     public List<WorkingSetResponse> getAllWorkingSets(Sort sort) {
-        return repository.findAll(sort).stream()
+        return repository.findAllByOwnerId(currentUser.id(), sort).stream()
                 .map(mapper::toDto)
                 .toList();
     }
@@ -53,7 +55,7 @@ public class WorkingSetServiceImpl implements WorkingSetService {
     @Override
     @Transactional(readOnly = true)
     public WorkingSetResponse getWorkingSet(UUID id) {
-        return repository.findById(id)
+        return repository.findByIdAndOwnerId(id, currentUser.id())
                 .map(mapper::toDto)
                 .orElseThrow(() -> new WorkingSetNotFoundException(id));
     }
@@ -61,7 +63,8 @@ public class WorkingSetServiceImpl implements WorkingSetService {
     @Override
     @Transactional
     public WorkingSetResponse updateWorkingSet(UUID id, UpdateWorkingSetRequest request) {
-        WorkingSet workingSet = repository.findById(id).orElseThrow(() -> new WorkingSetNotFoundException(id));
+        WorkingSet workingSet = repository.findByIdAndOwnerId(id, currentUser.id())
+                .orElseThrow(() -> new WorkingSetNotFoundException(id));
         Workout workout = getWorkout(request.workoutId());
         Exercise exercise = getExercise(request.exerciseId());
         mapper.updateEntity(workingSet, request, workout, exercise);
@@ -72,7 +75,7 @@ public class WorkingSetServiceImpl implements WorkingSetService {
     @Override
     @Transactional
     public void deleteWorkingSet(UUID id) {
-        if (!repository.existsById(id)) {
+        if (!repository.existsByIdAndOwnerId(id, currentUser.id())) {
             throw new WorkingSetNotFoundException(id);
         }
 
@@ -80,10 +83,12 @@ public class WorkingSetServiceImpl implements WorkingSetService {
     }
 
     private Workout getWorkout(UUID id) {
-        return workoutRepository.findById(id).orElseThrow(() -> new WorkoutNotFoundException(id));
+        return workoutRepository.findByIdAndOwnerId(id, currentUser.id())
+                .orElseThrow(() -> new WorkoutNotFoundException(id));
     }
 
     private Exercise getExercise(UUID id) {
-        return exerciseRepository.findById(id).orElseThrow(() -> new ExerciseNotFoundException(id));
+        return exerciseRepository.findByIdAndOwnerId(id, currentUser.id())
+                .orElseThrow(() -> new ExerciseNotFoundException(id));
     }
 }

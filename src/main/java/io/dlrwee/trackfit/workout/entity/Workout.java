@@ -1,5 +1,6 @@
 package io.dlrwee.trackfit.workout.entity;
 
+import io.dlrwee.trackfit.user.entity.User;
 import io.dlrwee.trackfit.workouttype.entity.WorkoutType;
 import jakarta.persistence.*;
 import lombok.*;
@@ -17,7 +18,7 @@ import java.util.UUID;
 @Getter
 @Setter
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
-@ToString(exclude = "workoutType")
+@ToString(exclude = {"workoutType", "owner"})
 public class Workout {
 
     @Id
@@ -31,6 +32,10 @@ public class Workout {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "workout_type_id", nullable = false)
     private WorkoutType workoutType;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "owner_id", nullable = false)
+    private User owner;
 
     @UpdateTimestamp
     @Column(nullable = false)

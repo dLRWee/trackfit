@@ -1,5 +1,6 @@
 package io.dlrwee.trackfit.workouttype.entity;
 
+import io.dlrwee.trackfit.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -16,7 +17,7 @@ import java.util.UUID;
 @Getter
 @Setter
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
-@ToString
+@ToString(exclude = "owner")
 public class WorkoutType {
 
     public static final int TITLE_MAX_LENGTH = 200;
@@ -28,6 +29,10 @@ public class WorkoutType {
 
     @Column(nullable = false, length = TITLE_MAX_LENGTH)
     private String title;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "owner_id", nullable = false)
+    private User owner;
 
     @UpdateTimestamp
     @Column(nullable = false)

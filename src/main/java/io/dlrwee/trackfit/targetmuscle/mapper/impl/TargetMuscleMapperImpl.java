@@ -5,15 +5,17 @@ import io.dlrwee.trackfit.targetmuscle.dto.TargetMuscleResponse;
 import io.dlrwee.trackfit.targetmuscle.dto.UpdateTargetMuscleRequest;
 import io.dlrwee.trackfit.targetmuscle.entity.TargetMuscle;
 import io.dlrwee.trackfit.targetmuscle.mapper.TargetMuscleMapper;
+import io.dlrwee.trackfit.user.entity.User;
 import org.springframework.stereotype.Component;
 
 @Component
 public class TargetMuscleMapperImpl implements TargetMuscleMapper {
 
     @Override
-    public TargetMuscle fromDto(CreateTargetMuscleRequest request) {
+    public TargetMuscle fromDto(CreateTargetMuscleRequest request, User owner) {
         return TargetMuscle.builder()
                 .title(request.title())
+                .owner(owner)
                 .build();
     }
 

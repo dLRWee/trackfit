@@ -6,16 +6,18 @@ import io.dlrwee.trackfit.exercise.dto.UpdateExerciseRequest;
 import io.dlrwee.trackfit.exercise.entity.Exercise;
 import io.dlrwee.trackfit.exercise.mapper.ExerciseMapper;
 import io.dlrwee.trackfit.targetmuscle.entity.TargetMuscle;
+import io.dlrwee.trackfit.user.entity.User;
 import org.springframework.stereotype.Component;
 
 @Component
 public class ExerciseMapperImpl implements ExerciseMapper {
 
     @Override
-    public Exercise fromDto(CreateExerciseRequest request, TargetMuscle targetMuscle) {
+    public Exercise fromDto(CreateExerciseRequest request, User owner, TargetMuscle targetMuscle) {
         return Exercise.builder()
                 .title(request.title())
                 .targetMuscle(targetMuscle)
+                .owner(owner)
                 .build();
     }
 

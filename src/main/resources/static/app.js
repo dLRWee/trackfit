@@ -27,6 +27,8 @@ const state = {
   error: false,
   editing: null,
   deleting: null,
+  user: null,
+  authMode: 'login',
 };
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -337,7 +339,38 @@ class ApiError extends Error {
   }
 }
 
-async function request(path, options = {}) {
+let csrfToken = null;
+
+/**
+ * The CSRF token is taken from the API response rather than read from
+ * document.cookie: the cookie may be HttpOnly, may be shadowed by another
+ * localhost application's cookie with a different path, or may be missing.
+ * The value returned by /auth/csrf is exactly what the server expects.
+ */
+async function fetchCsrfToken() {
+  let response;
+
+  try {
+    response = await fetch(`${API}/auth/csrf`, {
+      headers: { Accept: 'application/json' },
+    });
+  } catch {
+    throw new ApiError('Нет связи с сервером.', 0);
+  }
+
+  if (!response.ok) {
+    throw new ApiError('Не удалось получить защитный токен.', response.status);
+  }
+
+  const body = await response.json();
+  csrfToken = body.token;
+  return csrfToken;
+}
+
+async function request(path, options = {}, retry = true) {
+  const method = (options.method || 'GET').toUpperCase();
+  const safe = ['GET', 'HEAD', 'OPTIONS'].includes(method);
+  const token = safe ? null : csrfToken || (await fetchCsrfToken());
   let response;
 
   try {
@@ -345,11 +378,19 @@ async function request(path, options = {}) {
       ...options,
       headers: {
         ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { 'X-XSRF-TOKEN': token } : {}),
         ...(options.headers || {}),
       },
     });
   } catch {
     throw new ApiError('Нет связи с сервером.', 0);
+  }
+
+  // The token is rotated on login/logout, so recover transparently instead of
+  // asking the user to reload the page.
+  if (response.status === 403 && !safe && retry) {
+    await fetchCsrfToken();
+    return request(path, options, false);
   }
 
   if (response.status === 204) return null;
@@ -366,6 +407,11 @@ async function request(path, options = {}) {
     const detail = body && typeof body === 'object'
       ? body.detail || body.message || body.error
       : body;
+
+    if (response.status === 401 && !path.startsWith('/auth/')) {
+      handleUnauthorized();
+    }
+
     throw new ApiError(detail || `Ошибка ${response.status}`, response.status);
   }
 
@@ -376,9 +422,17 @@ function errorMessage(error) {
   if (!(error instanceof ApiError)) return 'Что-то пошло не так.';
   if (error.status === 0) return 'Не удалось связаться с сервером.';
   if (error.status === 400) return 'Проверьте заполнение полей.';
+  if (error.status === 401) return 'Требуется вход в аккаунт.';
+  if (error.status === 403) return error.message || 'Действие отклонено.';
   if (error.status === 404) return 'Запись не найдена. Возможно, её уже удалили.';
   if (error.status === 409) return 'Нельзя удалить: запись используется.';
   return error.message;
+}
+
+function authErrorMessage(error) {
+  if (!(error instanceof ApiError)) return 'Что-то пошло не так.';
+  if (error.status === 0) return 'Не удалось связаться с сервером.';
+  return error.message || 'Не удалось выполнить действие.';
 }
 
 function setStatus(kind, text) {
@@ -392,6 +446,228 @@ function toast(message, type = 'success') {
   element.textContent = message;
   $('#toasts').append(element);
   setTimeout(() => element.remove(), 4000);
+}
+
+function resetData() {
+  for (const key of Object.keys(data)) data[key] = [];
+  state.loaded = false;
+  state.error = false;
+  state.workoutId = null;
+  state.search = '';
+  state.rangeDays = 0;
+}
+
+function setAuthMode(mode) {
+  const login = mode === 'login';
+  state.authMode = mode;
+
+  $$('.auth-tab').forEach(tab => {
+    const active = tab.dataset.authMode === mode;
+    tab.classList.toggle('active', active);
+    tab.setAttribute('aria-selected', String(active));
+  });
+
+  $('#rememberRow').hidden = !login;
+  $('#authPassword').setAttribute('autocomplete', login ? 'current-password' : 'new-password');
+  $('#authSubmit').textContent = login ? 'Войти' : 'Создать аккаунт';
+  $('#authError').hidden = true;
+}
+
+function showAuth(mode = 'login') {
+  state.user = null;
+  $('#appView').hidden = true;
+  $('#authView').hidden = false;
+  setAuthMode(mode);
+  requestAnimationFrame(() => $('#authUsername').focus());
+}
+
+function showApp() {
+  $('#authView').hidden = true;
+  $('#appView').hidden = false;
+}
+
+function handleUnauthorized() {
+  if (!state.user) return;
+
+  resetData();
+  showAuth('login');
+  toast('Сессия истекла. Войдите снова.', 'error');
+}
+
+async function submitAuth(event) {
+  event.preventDefault();
+
+  const error = $('#authError');
+  const button = $('#authSubmit');
+  const username = $('#authUsername').value.trim();
+  const password = $('#authPassword').value;
+
+  error.hidden = true;
+
+  if (!username || !password) {
+    error.textContent = 'Введите имя пользователя и пароль.';
+    error.hidden = false;
+    return;
+  }
+
+  if (state.authMode === 'register' && password.length < 8) {
+    error.textContent = 'Пароль должен содержать минимум 8 символов.';
+    error.hidden = false;
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = state.authMode === 'register' ? 'Создание…' : 'Вход…';
+
+  try {
+    if (state.authMode === 'register') {
+      await request('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({ username, password }),
+      });
+      toast('Аккаунт создан.');
+    }
+
+    await request('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        username,
+        password,
+        'remember-me': $('#rememberMe').checked ? 'true' : 'false',
+      }),
+    });
+
+    await fetchCsrfToken();
+
+    const user = await request('/auth/me');
+    state.user = user;
+    $('#usernameLabel').textContent = user.username;
+    $('#authForm').reset();
+    showApp();
+    await loadAll();
+  } catch (error) {
+    $('#authError').textContent = authErrorMessage(error);
+    $('#authError').hidden = false;
+  } finally {
+    button.disabled = false;
+    button.textContent = state.authMode === 'register' ? 'Создать аккаунт' : 'Войти';
+  }
+}
+
+function openAccountDialog() {
+  if (!state.user) return;
+
+  const dialog = $('#accountDialog');
+  $('#accountUsername').value = state.user.username;
+  $('#accountCurrentPassword').value = '';
+  $('#accountNewPassword').value = '';
+  $('#accountError').hidden = true;
+  $('#accountSave').disabled = false;
+
+  dialog.showModal();
+  requestAnimationFrame(() => $('#accountCurrentPassword').focus());
+}
+
+async function saveAccount(event) {
+  event.preventDefault();
+
+  if (!state.user) return;
+
+  const error = $('#accountError');
+  const button = $('#accountSave');
+  const username = $('#accountUsername').value.trim();
+  const currentPassword = $('#accountCurrentPassword').value;
+  const newPassword = $('#accountNewPassword').value;
+
+  error.hidden = true;
+
+  if (!currentPassword) {
+    error.textContent = 'Введите текущий пароль.';
+    error.hidden = false;
+    return;
+  }
+
+  if (username.length < 3) {
+    error.textContent = 'Имя пользователя должно содержать минимум 3 символа.';
+    error.hidden = false;
+    return;
+  }
+
+  if (newPassword && newPassword.length < 8) {
+    error.textContent = 'Новый пароль должен содержать минимум 8 символов.';
+    error.hidden = false;
+    return;
+  }
+
+  if (username === state.user.username && !newPassword) {
+    $('#accountDialog').close();
+    toast('Изменений нет.');
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = 'Сохранение…';
+
+  try {
+    const user = await request('/auth/account', {
+      method: 'PUT',
+      body: JSON.stringify({
+        currentPassword,
+        newUsername: username,
+        newPassword: newPassword || null,
+      }),
+    });
+
+    state.user = user;
+    $('#usernameLabel').textContent = user.username;
+    $('#accountDialog').close();
+    toast('Аккаунт обновлён.');
+  } catch (error) {
+    $('#accountError').textContent = authErrorMessage(error);
+    $('#accountError').hidden = false;
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Сохранить';
+  }
+}
+
+async function logout() {
+  try {
+    await request('/auth/logout', { method: 'POST' });
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 401) {
+      toast(errorMessage(error), 'error');
+    }
+  }
+
+  resetData();
+  $('#usernameLabel').textContent = '';
+  showAuth('login');
+
+  try {
+    await fetchCsrfToken();
+  } catch {}
+}
+
+async function init() {
+  try {
+    await fetchCsrfToken();
+    const user = await request('/auth/me');
+
+    state.user = user;
+    $('#usernameLabel').textContent = user.username;
+    showApp();
+    render();
+    await loadAll();
+  } catch (error) {
+    showAuth('login');
+
+    if (error instanceof ApiError && error.status !== 401) {
+      $('#authError').textContent = errorMessage(error);
+      $('#authError').hidden = false;
+    }
+  }
 }
 
 async function loadAll() {
@@ -1040,6 +1316,11 @@ function openWorkout(id) {
   render();
 }
 
+$('#authForm').addEventListener('submit', submitAuth);
+$('#accountForm').addEventListener('submit', saveAccount);
+$('#accountButton').addEventListener('click', openAccountDialog);
+$('#logoutButton').addEventListener('click', logout);
+
 $('#entityForm').addEventListener('submit', async event => {
   event.preventDefault();
   if (!state.editing || $('#saveButton').disabled) return;
@@ -1143,6 +1424,12 @@ document.addEventListener('keydown', event => {
 });
 
 document.addEventListener('click', event => {
+  const authTab = event.target.closest('[data-auth-mode]');
+  if (authTab) {
+    setAuthMode(authTab.dataset.authMode);
+    return;
+  }
+
   const range = event.target.closest('[data-range]');
   if (range) {
     state.rangeDays = Number(range.dataset.range);
@@ -1181,33 +1468,39 @@ document.addEventListener('click', event => {
   if (event.target.closest('[data-close]')) {
     entityDialog.close();
     confirmDialog.close();
+    $('#accountDialog').close();
   }
 });
 
-for (const dialog of [entityDialog, confirmDialog]) {
+for (const dialog of [entityDialog, confirmDialog, $('#accountDialog')]) {
   dialog.addEventListener('click', event => {
     if (event.target === dialog) dialog.close();
   });
 }
 
-const themeToggle = $('#themeToggle');
+const themeToggles = $$('[data-theme-toggle]');
 
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   const label = theme === 'dark' ? 'Светлая тема' : 'Тёмная тема';
-  themeToggle.setAttribute('aria-label', label);
-  themeToggle.title = label;
+
+  for (const toggle of themeToggles) {
+    toggle.setAttribute('aria-label', label);
+    toggle.title = label;
+  }
 }
 
 applyTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
 
-themeToggle.addEventListener('click', () => {
-  const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  applyTheme(theme);
-  try {
-    localStorage.setItem('trackfit-theme', theme);
-  } catch {}
-});
+for (const toggle of themeToggles) {
+  toggle.addEventListener('click', () => {
+    const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(theme);
+    try {
+      localStorage.setItem('trackfit-theme', theme);
+    } catch {}
+  });
+}
 
 function parseHash() {
   const [key, id] = location.hash.slice(1).split('/');
@@ -1235,4 +1528,4 @@ state.view = startView;
 state.workoutId = startView === 'workouts' && initial.id ? initial.id : null;
 if (initial.key !== startView) history.replaceState(null, '', `#${startView}`);
 render();
-loadAll();
+init();

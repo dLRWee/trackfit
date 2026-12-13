@@ -1,6 +1,7 @@
 package io.dlrwee.trackfit.workingset.mapper.impl;
 
 import io.dlrwee.trackfit.exercise.entity.Exercise;
+import io.dlrwee.trackfit.user.entity.User;
 import io.dlrwee.trackfit.workingset.dto.CreateWorkingSetRequest;
 import io.dlrwee.trackfit.workingset.dto.UpdateWorkingSetRequest;
 import io.dlrwee.trackfit.workingset.dto.WorkingSetResponse;
@@ -13,12 +14,13 @@ import org.springframework.stereotype.Component;
 public class WorkingSetMapperImpl implements WorkingSetMapper {
 
     @Override
-    public WorkingSet fromDto(CreateWorkingSetRequest request, Workout workout, Exercise exercise) {
+    public WorkingSet fromDto(CreateWorkingSetRequest request, User owner, Workout workout, Exercise exercise) {
         return WorkingSet.builder()
                 .weightKg(request.weightKg())
                 .repetitions(request.repetitions())
                 .workout(workout)
                 .exercise(exercise)
+                .owner(owner)
                 .build();
     }
 

@@ -1,6 +1,7 @@
 package io.dlrwee.trackfit.exercise.entity;
 
 import io.dlrwee.trackfit.targetmuscle.entity.TargetMuscle;
+import io.dlrwee.trackfit.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -17,7 +18,7 @@ import java.util.UUID;
 @Getter
 @Setter
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
-@ToString(exclude = "targetMuscle")
+@ToString(exclude = {"targetMuscle", "owner"})
 public class Exercise {
 
     public static final int TITLE_MAX_LENGTH = 200;
@@ -33,6 +34,10 @@ public class Exercise {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "target_muscle_id", nullable = false)
     private TargetMuscle targetMuscle;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "owner_id", nullable = false)
+    private User owner;
 
     @UpdateTimestamp
     @Column(nullable = false)

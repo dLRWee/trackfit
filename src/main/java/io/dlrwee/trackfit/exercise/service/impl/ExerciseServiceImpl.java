@@ -9,6 +9,7 @@ import io.dlrwee.trackfit.exercise.exception.ExerciseNotFoundException;
 import io.dlrwee.trackfit.exercise.mapper.ExerciseMapper;
 import io.dlrwee.trackfit.exercise.repository.ExerciseRepository;
 import io.dlrwee.trackfit.exercise.service.ExerciseService;
+import io.dlrwee.trackfit.security.CurrentUser;
 import io.dlrwee.trackfit.targetmuscle.entity.TargetMuscle;
 import io.dlrwee.trackfit.targetmuscle.exception.TargetMuscleNotFoundException;
 import io.dlrwee.trackfit.targetmuscle.repository.TargetMuscleRepository;
@@ -27,6 +28,7 @@ public class ExerciseServiceImpl implements ExerciseService {
 
     private final ExerciseRepository repository;
     private final ExerciseMapper mapper;
+    private final CurrentUser currentUser;
 
     private final TargetMuscleRepository targetMuscleRepository;
     private final WorkingSetRepository workingSetRepository;
@@ -35,7 +37,7 @@ public class ExerciseServiceImpl implements ExerciseService {
     @Transactional
     public ExerciseResponse createExercise(CreateExerciseRequest request) {
         TargetMuscle targetMuscle = getTargetMuscle(request.targetMuscleId());
-        Exercise created = mapper.fromDto(request, targetMuscle);
+        Exercise created = mapper.fromDto(request, currentUser.entity(), targetMuscle);
         Exercise saved = repository.saveAndFlush(created);
         return mapper.toDto(saved);
     }
@@ -43,7 +45,7 @@ public class ExerciseServiceImpl implements ExerciseService {
     @Override
     @Transactional(readOnly = true)
     public List<ExerciseResponse> getAllExercises(Sort sort) {
-        return repository.findAll(sort).stream()
+        return repository.findAllByOwnerId(currentUser.id(), sort).stream()
                 .map(mapper::toDto)
                 .toList();
     }
@@ -51,7 +53,7 @@ public class ExerciseServiceImpl implements ExerciseService {
     @Override
     @Transactional(readOnly = true)
     public ExerciseResponse getExercise(UUID id) {
-        return repository.findById(id)
+        return repository.findByIdAndOwnerId(id, currentUser.id())
                 .map(mapper::toDto)
                 .orElseThrow(() -> new ExerciseNotFoundException(id));
     }
@@ -59,7 +61,9 @@ public class ExerciseServiceImpl implements ExerciseService {
     @Override
     @Transactional
     public ExerciseResponse updateExercise(UUID id, UpdateExerciseRequest request) {
-        Exercise exercise = repository.findById(id).orElseThrow(() -> new ExerciseNotFoundException(id));
+        UUID ownerId = currentUser.id();
+        Exercise exercise = repository.findByIdAndOwnerId(id, ownerId)
+                .orElseThrow(() -> new ExerciseNotFoundException(id));
         TargetMuscle targetMuscle = getTargetMuscle(request.targetMuscleId());
         mapper.updateEntity(exercise, request, targetMuscle);
         Exercise saved = repository.saveAndFlush(exercise);
@@ -69,11 +73,13 @@ public class ExerciseServiceImpl implements ExerciseService {
     @Override
     @Transactional
     public void deleteExercise(UUID id) {
-        if (!repository.existsById(id)) {
+        UUID ownerId = currentUser.id();
+
+        if (!repository.existsByIdAndOwnerId(id, ownerId)) {
             throw new ExerciseNotFoundException(id);
         }
 
-        if (workingSetRepository.existsByExerciseId(id)) {
+        if (workingSetRepository.existsByExerciseIdAndOwnerId(id, ownerId)) {
             throw new ExerciseInUseException(id);
         }
 
@@ -81,6 +87,7 @@ public class ExerciseServiceImpl implements ExerciseService {
     }
 
     private TargetMuscle getTargetMuscle(UUID id) {
-        return targetMuscleRepository.findById(id).orElseThrow(() -> new TargetMuscleNotFoundException(id));
+        return targetMuscleRepository.findByIdAndOwnerId(id, currentUser.id())
+                .orElseThrow(() -> new TargetMuscleNotFoundException(id));
     }
 }

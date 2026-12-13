@@ -1,5 +1,6 @@
 package io.dlrwee.trackfit.workout.service.impl;
 
+import io.dlrwee.trackfit.security.CurrentUser;
 import io.dlrwee.trackfit.workingset.repository.WorkingSetRepository;
 import io.dlrwee.trackfit.workout.dto.CreateWorkoutRequest;
 import io.dlrwee.trackfit.workout.dto.UpdateWorkoutRequest;
@@ -26,6 +27,7 @@ public class WorkoutServiceImpl implements WorkoutService {
 
     private final WorkoutRepository repository;
     private final WorkoutMapper mapper;
+    private final CurrentUser currentUser;
 
     private final WorkoutTypeRepository workoutTypeRepository;
     private final WorkingSetRepository workingSetRepository;
@@ -34,7 +36,7 @@ public class WorkoutServiceImpl implements WorkoutService {
     @Transactional
     public WorkoutResponse createWorkout(CreateWorkoutRequest request) {
         WorkoutType workoutType = getWorkoutType(request.workoutTypeId());
-        Workout created = mapper.fromDto(request, workoutType);
+        Workout created = mapper.fromDto(request, currentUser.entity(), workoutType);
         Workout saved = repository.saveAndFlush(created);
         return mapper.toDto(saved);
     }
@@ -42,7 +44,7 @@ public class WorkoutServiceImpl implements WorkoutService {
     @Override
     @Transactional(readOnly = true)
     public List<WorkoutResponse> getAllWorkouts(Sort sort) {
-        return repository.findAll(sort).stream()
+        return repository.findAllByOwnerId(currentUser.id(), sort).stream()
                 .map(mapper::toDto)
                 .toList();
     }
@@ -50,7 +52,7 @@ public class WorkoutServiceImpl implements WorkoutService {
     @Override
     @Transactional(readOnly = true)
     public WorkoutResponse getWorkout(UUID id) {
-        return repository.findById(id)
+        return repository.findByIdAndOwnerId(id, currentUser.id())
                 .map(mapper::toDto)
                 .orElseThrow(() -> new WorkoutNotFoundException(id));
     }
@@ -58,7 +60,8 @@ public class WorkoutServiceImpl implements WorkoutService {
     @Override
     @Transactional
     public WorkoutResponse updateWorkout(UUID id, UpdateWorkoutRequest request) {
-        Workout workout = repository.findById(id).orElseThrow(() -> new WorkoutNotFoundException(id));
+        Workout workout = repository.findByIdAndOwnerId(id, currentUser.id())
+                .orElseThrow(() -> new WorkoutNotFoundException(id));
         WorkoutType workoutType = getWorkoutType(request.workoutTypeId());
         mapper.updateEntity(workout, request, workoutType);
         Workout saved = repository.saveAndFlush(workout);
@@ -68,15 +71,18 @@ public class WorkoutServiceImpl implements WorkoutService {
     @Override
     @Transactional
     public void deleteWorkout(UUID id) {
-        if (!repository.existsById(id)) {
+        UUID ownerId = currentUser.id();
+
+        if (!repository.existsByIdAndOwnerId(id, ownerId)) {
             throw new WorkoutNotFoundException(id);
         }
 
-        workingSetRepository.deleteAllByWorkoutId(id);
+        workingSetRepository.deleteAllByWorkoutIdAndOwnerId(id, ownerId);
         repository.deleteById(id);
     }
 
     private WorkoutType getWorkoutType(UUID id) {
-        return workoutTypeRepository.findById(id).orElseThrow(() -> new WorkoutTypeNotFoundException(id));
+        return workoutTypeRepository.findByIdAndOwnerId(id, currentUser.id())
+                .orElseThrow(() -> new WorkoutTypeNotFoundException(id));
     }
 }
