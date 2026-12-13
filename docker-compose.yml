@@ -2,10 +2,14 @@ services:
   postgres:
     image: postgres:17
     container_name: trackfit-postgres
+    # Dev credentials are fixed on purpose: they match the application defaults
+    # (postgres/postgres, database trackfit) and never depend on .env, which is
+    # reserved for docker-compose.prod.yml. To use other credentials, change
+    # them here and pass the same DB_URL/DB_USERNAME/DB_PASSWORD to the app.
     environment:
-      POSTGRES_DB: ${DB_NAME:-trackfit}
-      POSTGRES_USER: ${DB_USERNAME:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: trackfit
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
     ports:
       - "5432:5432"
     volumes:

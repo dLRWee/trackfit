@@ -43,8 +43,27 @@ docker compose up -d --wait
 Приложение доступно по адресу <http://localhost:8080>. При первом запуске Flyway создаёт схему,
 Hibernate проверяет её соответствие сущностям (`ddl-auto=validate`).
 
-Параметры по умолчанию для разработки: база `trackfit`, пользователь `postgres`, пароль `postgres`.
-Их можно переопределить переменными `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`.
+Dev-база имеет фиксированные параметры: база `trackfit`, пользователь `postgres`, пароль `postgres`,
+порт `5432`. Они заданы прямо в `docker-compose.yml` и совпадают с умолчаниями приложения
+(`application.properties`), поэтому штатные команды выше работают без дополнительных настроек.
+Файл `.env` относится только к `docker-compose.prod.yml` и на dev-запуск не влияет.
+
+Если dev-база уже была создана с другими учётными данными (например, остался старый volume),
+приложение завершится с ошибкой `password authentication failed`. Варианты решения:
+
+- пересоздать локальную базу (данные dev-базы будут удалены): `docker compose down -v`, затем снова
+  `docker compose up -d --wait`;
+- либо оставить базу как есть и передать приложению её фактические реквизиты (пример для
+  параметров из `docker-compose.yml`):
+
+  ```powershell
+  $env:DB_URL = 'jdbc:postgresql://localhost:5432/trackfit'
+  $env:DB_USERNAME = 'postgres'
+  $env:DB_PASSWORD = 'postgres'
+  ```
+
+Для dev-запуска не нужен `COOKIE_SECURE=true`: по HTTP cookie с флагом `Secure` не сохраняется,
+и вход в аккаунт не работает. В default-профиле флаг выключен по умолчанию.
 
 ## Тесты
 
@@ -92,7 +111,11 @@ java -jar target/trackfit-1.0.0.jar
    Для локальной проверки по HTTP установите `COOKIE_SECURE=false`.
 
    Для production используйте отдельную чистую базу (новый volume или внешний PostgreSQL):
-   учётные данные из `.env` применяются только при создании volume.
+   учётные данные из `.env` применяются только при создании volume. `docker-compose.prod.yml`
+   использует те же имена контейнера и volume, что и dev-конфигурация, поэтому dev и prod нельзя
+   держать на одной машине одновременно. Если prod-база должна быть отдельной, перед первым
+   prod-запуском удалите dev-volume (`docker compose down -v`) либо подключите внешний PostgreSQL,
+   поправив `DB_URL` и `depends_on` в `docker-compose.prod.yml`.
 
 2. Запустите приложение и базу:
 
