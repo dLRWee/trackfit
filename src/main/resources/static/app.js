@@ -31,6 +31,10 @@ const state = {
   authMode: 'login',
 };
 
+// Remembers which screen was drawn last so the entrance animation only plays
+// on real navigation (tab switch, workout, period) and not on every re-render.
+let renderedScreen = '';
+
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
@@ -445,7 +449,11 @@ function toast(message, type = 'success') {
   element.className = `toast ${type}`;
   element.textContent = message;
   $('#toasts').append(element);
-  setTimeout(() => element.remove(), 4000);
+
+  setTimeout(() => {
+    element.classList.add('leaving');
+    setTimeout(() => element.remove(), 250);
+  }, 3600);
 }
 
 function resetData() {
@@ -455,6 +463,7 @@ function resetData() {
   state.workoutId = null;
   state.search = '';
   state.rangeDays = 0;
+  renderedScreen = '';
 }
 
 function setAuthMode(mode) {
@@ -700,15 +709,32 @@ async function loadAll() {
 }
 
 function render() {
-  if (state.workoutId) {
-    renderWorkout();
-    return;
+  if (state.workoutId) renderWorkout();
+  else if (state.view === 'stats') renderStats();
+  else renderList();
+
+  const key = screenKey();
+  if (key !== renderedScreen) {
+    renderedScreen = key;
+    playEntrance();
   }
-  if (state.view === 'stats') {
-    renderStats();
-    return;
-  }
-  renderList();
+}
+
+function screenKey() {
+  if (state.workoutId) return `workout:${state.workoutId}`;
+  if (state.view === 'stats') return `stats:${state.rangeDays}`;
+  return state.view;
+}
+
+function playEntrance() {
+  const main = $('.main');
+  if (!main) return;
+
+  // Re-adding the class in the same frame would not restart the CSS animation,
+  // so the element is forced to recompute its style in between.
+  main.classList.remove('view-enter');
+  void main.offsetWidth;
+  main.classList.add('view-enter');
 }
 
 function updateTabs() {

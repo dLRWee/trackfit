@@ -159,6 +159,11 @@ input {
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
+}
+
+.tab:active {
+  transform: scale(0.97);
 }
 
 .tab:hover {
@@ -226,11 +231,16 @@ input {
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
 }
 
 .icon-button:hover {
   background: var(--surface-hover);
   color: var(--text);
+}
+
+.icon-button:active:not(:disabled) {
+  transform: scale(0.92);
 }
 
 .icon-button:disabled {
@@ -267,6 +277,75 @@ input {
   padding: 32px 24px 80px;
 }
 
+/* Entrance animation for a freshly opened tab / workout / statistics period. */
+.main.view-enter > * {
+  animation: view-in 0.3s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.main.view-enter > *:nth-child(2) {
+  animation-delay: 25ms;
+}
+
+.main.view-enter > *:nth-child(3) {
+  animation-delay: 50ms;
+}
+
+.main.view-enter > *:nth-child(4) {
+  animation-delay: 75ms;
+}
+
+.main.view-enter > *:nth-child(5) {
+  animation-delay: 100ms;
+}
+
+.main.view-enter tbody tr {
+  animation: row-in 0.24s ease both;
+}
+
+.main.view-enter tbody tr:nth-child(2) { animation-delay: 20ms; }
+.main.view-enter tbody tr:nth-child(3) { animation-delay: 40ms; }
+.main.view-enter tbody tr:nth-child(4) { animation-delay: 60ms; }
+.main.view-enter tbody tr:nth-child(5) { animation-delay: 80ms; }
+.main.view-enter tbody tr:nth-child(6) { animation-delay: 100ms; }
+.main.view-enter tbody tr:nth-child(n + 7) { animation-delay: 120ms; }
+
+.main.view-enter .week-bar {
+  transform-origin: bottom;
+  animation: bar-in 0.5s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.main.view-enter .donut {
+  animation: donut-in 0.4s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes view-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes bar-in {
+  from {
+    transform: scaleY(0.2);
+    opacity: 0;
+  }
+}
+
+@keyframes donut-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
 .view-header {
   display: flex;
   align-items: flex-start;
@@ -296,6 +375,7 @@ input {
   color: var(--muted);
   font-size: 13px;
   cursor: pointer;
+  transition: color 0.16s ease;
 }
 
 .back-link:hover {
@@ -314,6 +394,11 @@ input {
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .button:hover {
@@ -362,6 +447,7 @@ input {
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .search:focus,
@@ -385,7 +471,6 @@ input {
   border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: var(--shadow);
-  animation: chart-in 0.35s ease;
 }
 
 .chart-head h2 {
@@ -538,6 +623,7 @@ input {
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .segmented button:hover {
@@ -577,6 +663,12 @@ input {
   border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: var(--shadow);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(17, 24, 39, 0.09);
 }
 
 .stat-label {
@@ -614,7 +706,6 @@ input {
   border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: var(--shadow);
-  animation: chart-in 0.35s ease;
 }
 
 .stats-card.wide {
@@ -853,6 +944,10 @@ tbody tr:last-child td {
   border-bottom: 0;
 }
 
+tbody tr {
+  transition: background-color 0.15s ease;
+}
+
 tbody tr:hover {
   background: var(--surface-muted);
 }
@@ -886,6 +981,7 @@ td.right {
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
 }
 
 .link:hover {
@@ -913,8 +1009,29 @@ dialog {
   background: transparent;
 }
 
+dialog[open] {
+  animation: dialog-in 0.2s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+dialog[open]::backdrop {
+  animation: backdrop-in 0.2s ease;
+}
+
 dialog::backdrop {
   background: var(--overlay);
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .dialog-card {
@@ -1058,7 +1175,11 @@ dialog::backdrop {
   color: var(--toast-text);
   font-size: 13px;
   box-shadow: var(--toast-shadow);
-  animation: toast-in 0.18s ease;
+  animation: toast-in 0.22s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.toast.leaving {
+  animation: toast-out 0.2s ease forwards;
 }
 
 .toast.error {
@@ -1069,14 +1190,14 @@ dialog::backdrop {
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px) scale(0.98);
   }
 }
 
-@keyframes chart-in {
-  from {
+@keyframes toast-out {
+  to {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(-4px) scale(0.98);
   }
 }
 
@@ -1108,6 +1229,7 @@ dialog::backdrop {
   border: 1px solid var(--border);
   border-radius: 16px;
   box-shadow: var(--dialog-shadow);
+  animation: dialog-in 0.25s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 .auth-head {
@@ -1147,6 +1269,7 @@ dialog::backdrop {
   color: var(--muted);
   font-weight: 600;
   cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .auth-tab:hover {
@@ -1202,6 +1325,7 @@ dialog::backdrop {
   background: var(--surface);
   color: var(--muted);
   cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
 }
 
 .user-button:hover {
@@ -1325,5 +1449,16 @@ dialog::backdrop {
 
   .rank-name {
     font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
   }
 }
